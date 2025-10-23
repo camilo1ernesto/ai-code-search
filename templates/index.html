@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Code Search POC</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+        
+        .search-section {
+            padding: 40px;
+        }
+        
+        .search-form {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+        
+        .search-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .search-btn {
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .search-btn:hover {
+            transform: translateY(-2px);
+        }
+        
+        .index-section {
+            background: #f8f9fa;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 30px;
+        }
+        
+        .index-form {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+        
+        .index-input {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .index-btn {
+            padding: 12px 25px;
+            background: #28a745;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .results {
+            margin-top: 30px;
+        }
+        
+        .result-item {
+            background: white;
+            border: 1px solid #e1e5e9;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: box-shadow 0.3s;
+        }
+        
+        .result-item:hover {
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .file-path {
+            font-weight: bold;
+            color: #667eea;
+            font-size: 16px;
+        }
+        
+        .similarity-score {
+            background: #28a745;
+            color: white;
+            padding: 4px 8px;
+            border-radius: 15px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .function-name {
+            color: #6c757d;
+            font-style: italic;
+            margin-bottom: 10px;
+        }
+        
+        .code-snippet {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+            border-left: 4px solid #667eea;
+        }
+        
+        .language-tag {
+            display: inline-block;
+            background: #6c757d;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 11px;
+            margin-left: 10px;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+        }
+        
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+        
+        .stats {
+            background: #e9ecef;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .stats h3 {
+            margin-bottom: 10px;
+            color: #495057;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .stat-item {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            color: #6c757d;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 AI Code Search</h1>
+            <p>Find existing implementations using natural language queries</p>
+        </div>
+        
+        <div class="search-section">
+            <div class="stats" id="stats" style="display: none;">
+                <h3>Index Statistics</h3>
+                <div class="stats-grid">
+                    <div class="stat-item">
+                        <div class="stat-number" id="total-files">0</div>
+                        <div class="stat-label">Indexed Files</div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-number" id="languages-count">0</div>
+                        <div class="stat-label">Languages</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="index-section">
+                <h3>Index Repository</h3>
+                <p>Add a repository to the search index</p>
+                <form class="index-form" id="index-form">
+                    <input type="text" class="index-input" id="repo-path" placeholder="Enter repository path (e.g., C:\Users\MyRepo)" required>
+                    <button type="submit" class="index-btn">Index Repository</button>
+                </form>
+            </div>
+            
+            <form class="search-form" id="search-form">
+                <input type="text" class="search-input" id="search-query" placeholder="How do we validate user input in our apps?" required>
+                <button type="submit" class="search-btn">Search Code</button>
+            </form>
+            
+            <div id="results" class="results"></div>
+        </div>
+    </div>
+
+    <script>
+        // Load stats on page load
+        loadStats();
+        
+        // Index form submission
+        document.getElementById('index-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const repoPath = document.getElementById('repo-path').value;
+            
+            try {
+                const response = await fetch('/index', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ repo_path: repoPath })
+                });
+                
+                if (response.ok) {
+                    alert('Repository indexed successfully!');
+                    loadStats();
+                } else {
+                    const error = await response.text();
+                    showError('Error indexing repository: ' + error);
+                }
+            } catch (error) {
+                showError('Error: ' + error.message);
+            }
+        });
+        
+        // Search form submission
+        document.getElementById('search-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = document.getElementById('search-query').value;
+            
+            if (!query.trim()) return;
+            
+            showLoading();
+            
+            try {
+                const response = await fetch('/search', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ query: query, limit: 10 })
+                });
+                
+                if (response.ok) {
+                    const results = await response.json();
+                    displayResults(results);
+                } else {
+                    const error = await response.text();
+                    showError('Search error: ' + error);
+                }
+            } catch (error) {
+                showError('Error: ' + error.message);
+            }
+        });
+        
+        async function loadStats() {
+            try {
+                const response = await fetch('/stats');
+                if (response.ok) {
+                    const stats = await response.json();
+                    document.getElementById('total-files').textContent = stats.total_files;
+                    document.getElementById('languages-count').textContent = stats.language_count;
+                    document.getElementById('stats').style.display = 'block';
+                }
+            } catch (error) {
+                console.log('Could not load stats');
+            }
+        }
+        
+        function showLoading() {
+            document.getElementById('results').innerHTML = '<div class="loading">🔍 Searching for code...</div>';
+        }
+        
+        function showError(message) {
+            document.getElementById('results').innerHTML = `<div class="error">${message}</div>`;
+        }
+        
+        function displayResults(results) {
+            const resultsDiv = document.getElementById('results');
+            
+            if (results.length === 0) {
+                resultsDiv.innerHTML = '<div class="loading">No results found. Try indexing a repository first.</div>';
+                return;
+            }
+            
+            let html = '<h3>Search Results</h3>';
+            
+            results.forEach(result => {
+                const similarityPercent = Math.round(result.similarity_score * 100);
+                html += `
+                    <div class="result-item">
+                        <div class="result-header">
+                            <div class="file-path">${result.file_path}</div>
+                            <div>
+                                <span class="similarity-score">${similarityPercent}% match</span>
+                                <span class="language-tag">${result.language}</span>
+                            </div>
+                        </div>
+                        ${result.function_name ? `<div class="function-name">Function: ${result.function_name}</div>` : ''}
+                        <div class="code-snippet">${result.code_snippet}</div>
+                    </div>
+                `;
+            });
+            
+            resultsDiv.innerHTML = html;
+        }
+    </script>
+</body>
+</html>
+
